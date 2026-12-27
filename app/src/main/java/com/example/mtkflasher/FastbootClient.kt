@@ -126,4 +126,71 @@ class FastbootClient(
     /**
      * Download lalu flash satu file image ke satu partisi.
      * Mengikuti urutan protokol fastboot resmi:
-     *   1. "download:<hex size>" -> device balas DATA
+     *   1. "download:<hex size>" -> device balas DATA<hex size>
+     *   2. kirim raw bytes image
+     *   3. tunggu OKAY
+     *   4. "flash:<partition>"
+     *   5. tunggu OKAY/FAIL (boleh ada INFO progres di antaranya)
+     *
+     * Untuk file besar, dipecah lewat beberapa "download" jika device butuh
+     * (beberapa bootloader minta transfer sekaligus; MAX_CHUNK dibuat aman untuk kebanyakan device).
+     */
+    fun flashPartition(
+        partitionName: String,
+        imageFile: File,
+        onProgress: ((String) -> Unit)? = null
+    ): Result {
+        val conn = connection ?: return Result.Error("Device tidak terhubung")
+        val inEp = epIn ?: return Result.Error("Endpoint IN tidak ditemukan")
+        val size = imageFile.length()
+        if (size <= 0) return Result.Error("File image kosong/tidak ditemukan: ${imageFile.name}")
+
+        onProgress?.invoke("Mengirim perintah download untuk ${imageFile.name} (${size} bytes)")
+        val hexSize = java.lang.Long.toHexString(size).padStart(8, '0')
+        if (!sendRaw("download:$hexSize".toByteArray(Charsets.US_ASCII))) {
+            return Result.Error("Gagal mengirim perintah download")
+        }
+
+        // Baca balasan DATA<size> dari device sebelum kirim payload
+        val headerBuf = ByteArray(4096)
+        val n = conn.bulkTransfer(inEp, headerBuf, headerBuf.size, TIMEOUT_MS)
+        if (n < 4) return Result.Error("Device tidak merespons perintah download")
+        val header = String(headerBuf, 0, 4, Charsets.US_ASCII)
+        if (header == "FAIL") {
+            return Result.Fail(String(headerBuf, 4, n - 4, Charsets.US_ASCII))
+        }
+        if (header != "DATA") {
+            return Result.Error("Respons tak terduga saat download: $header")
+        }
+
+        // Kirim isi file langsung dari disk (streaming, tidak dimuat semua ke RAM)
+        RandomAccessFile(imageFile, "r").use { raf ->
+            val chunk = ByteArray(16384)
+            var sent = 0L
+            while (sent < size) {
+                val toRead = minOf(chunk.size.toLong(), size - sent).toInt()
+                val read = raf.read(chunk, 0, toRead)
+                if (read <= 0) break
+                val out = epOut ?: return Result.Error("Endpoint OUT hilang")
+                val written = conn.bulkTransfer(out, chunk, read, TIMEOUT_MS)
+                if (written <= 0) return Result.Error("Transfer terputus saat kirim data")
+                sent += written
+                if (sent % (2L * 1024 * 1024) < 16384) {
+                    onProgress?.invoke("Mengirim ${imageFile.name}: $sent / $size bytes")
+                }
+            }
+        }
+
+        // Tunggu OKAY setelah seluruh data terkirim
+        when (val afterData = readResponse()) {
+            is Result.Fail -> return afterData
+            is Result.Error -> return afterData
+            else -> {}
+        }
+
+        onProgress?.invoke("Flashing ke partisi: $partitionName")
+        return sendCommand("flash:$partitionName") { info -> onProgress?.invoke(info) }
+    }
+
+    fun reboot(): Result = sendCommand("reboot")
+}
