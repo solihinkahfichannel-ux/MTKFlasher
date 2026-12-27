@@ -9,13 +9,14 @@ import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.net.Uri
 import android.os.Bundle
-import android.provider.DocumentsContract
+import android.util.Log
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.documentfile.provider.DocumentFile
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +24,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.PrintWriter
+import java.io.StringWriter
 
 class MainActivity : AppCompatActivity() {
 
@@ -66,17 +69,56 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         val uri = result.data?.data ?: return@registerForActivityResult
-        contentResolver.takePersistableUriPermission(
-            uri,
-            Intent.FLAG_GRANT_READ_URI_PERMISSION
-        )
+        try {
+            contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        } catch (e: Exception) {
+            showError("Mengambil izin folder", e)
+        }
         CoroutineScope(Dispatchers.Main).launch {
-            importFolder(uri)
+            try {
+                importFolder(uri)
+            } catch (e: Exception) {
+                showError("Membaca folder/scatter file", e)
+            }
+        }
+    }
+
+    /** Tampilkan error sebagai dialog yang bisa di-screenshot, bukan cuma force-close diam-diam. */
+    private fun showError(context: String, e: Throwable) {
+        Log.e("MTKFlasher", context, e)
+        val sw = StringWriter()
+        e.printStackTrace(PrintWriter(sw))
+        runOnUiThread {
+            try {
+                AlertDialog.Builder(this)
+                    .setTitle("Error: $context")
+                    .setMessage(sw.toString().take(3000))
+                    .setPositiveButton("OK", null)
+                    .show()
+            } catch (_: Exception) {
+                // Activity mungkin sudah tidak valid; abaikan.
+            }
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Tangkap semua crash yang tidak terduga supaya muncul dialog, bukan force-close diam-diam.
+        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, e ->
+            Log.e("MTKFlasher", "FATAL UNCAUGHT", e)
+            try {
+                val sw = StringWriter()
+                e.printStackTrace(PrintWriter(sw))
+                File(cacheDir, "last_crash.txt").writeText(sw.toString())
+            } catch (_: Exception) {}
+            previousHandler?.uncaughtException(thread, e)
+        }
+
         setContentView(R.layout.activity_main)
 
         btnPickFolder = findViewById(R.id.btnPickFolder)
@@ -97,8 +139,12 @@ class MainActivity : AppCompatActivity() {
         registerReceiver(usbPermissionReceiver, filter)
 
         btnPickFolder.setOnClickListener {
-            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-            pickFolderLauncher.launch(intent)
+            try {
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                pickFolderLauncher.launch(intent)
+            } catch (e: Exception) {
+                showError("Membuka pemilih folder", e)
+            }
         }
 
         btnFlash.setOnClickListener {
