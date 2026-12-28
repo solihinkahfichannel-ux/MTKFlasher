@@ -45,5 +45,6 @@ configurations.all {
         force("org.jetbrains.kotlin:kotlin-stdlib-common:1.4.32")
         force("org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.4.32")
         force("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.4.32")
+        force("androidx.annotation:annotation:1.1.0")
     }
 }
