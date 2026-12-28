@@ -11,6 +11,29 @@
         android:layout_height="wrap_content"
         android:text="Pilih Folder Firmware (scatter + image)" />
 
+    <!-- === Info koneksi device === -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/tvConnectionStatus"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Status: belum dicek"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnCheckConnection"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Cek Koneksi" />
+    </LinearLayout>
+
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -30,6 +53,30 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:text="Flash Sekarang" />
+
+    <!-- === Terminal perintah fastboot manual === -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="8dp">
+
+        <EditText
+            android:id="@+id/etCommand"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="contoh: getvar product, reboot, oem ..."
+            android:inputType="text"
+            android:fontFamily="monospace"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnSendCommand"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Kirim" />
+    </LinearLayout>
 
     <ScrollView
         android:id="@+id/logScroll"
