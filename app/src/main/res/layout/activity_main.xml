@@ -5,10 +5,18 @@
     android:orientation="vertical"
     android:padding="12dp">
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="SK"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
     <Button
         android:id="@+id/btnPickFolder"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
         android:text="Pilih Folder Firmware (scatter + image)" />
 
     <!-- === Info koneksi device === -->
@@ -101,5 +109,13 @@
             android:textSize="11sp"
             android:fontFamily="monospace" />
     </ScrollView>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:text="Author: @Rabbids_invision &amp; @Shinzuxjack"
+        android:textSize="11sp" />
 
 </LinearLayout>
