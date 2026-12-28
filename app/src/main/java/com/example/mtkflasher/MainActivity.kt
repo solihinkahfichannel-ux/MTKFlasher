@@ -38,6 +38,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnCheckConnection: Button
     private lateinit var etCommand: EditText
     private lateinit var btnSendCommand: Button
+    private lateinit var btnForceFastboot: Button
 
     private var scatterInfo: ScatterInfo? = null
     private var matchedImages: Map<String, File> = emptyMap()
@@ -70,6 +71,7 @@ class MainActivity : AppCompatActivity() {
                                 val cmd = pendingCommand
                                 if (cmd != null) runCommandOnDevice(device, cmd)
                             }
+                            "force_fastboot" -> runForceFastbootOnDevice(device)
                         }
                     } else {
                         log("Izin USB ditolak.")
@@ -148,6 +150,7 @@ class MainActivity : AppCompatActivity() {
         btnCheckConnection = findViewById(R.id.btnCheckConnection)
         etCommand = findViewById(R.id.etCommand)
         btnSendCommand = findViewById(R.id.btnSendCommand)
+        btnForceFastboot = findViewById(R.id.btnForceFastboot)
 
         partitionAdapter = ArrayAdapter(
             this,
@@ -201,6 +204,14 @@ class MainActivity : AppCompatActivity() {
                 sendTerminalCommand(cmd)
             } catch (e: Exception) {
                 showError("Mengirim perintah terminal", e)
+            }
+        }
+
+        btnForceFastboot.setOnClickListener {
+            try {
+                startForceFastbootFlow()
+            } catch (e: Exception) {
+                showError("Force fastboot", e)
             }
         }
 
@@ -339,6 +350,43 @@ class MainActivity : AppCompatActivity() {
                 else -> {}
             }
             client.close()
+        }
+    }
+
+    // ===================== FITUR 3: FORCE FASTBOOT (HP SOFT BRICK/BOOTLOOP) =====================
+
+    private fun startForceFastbootFlow() {
+        val device = usbManager.deviceList.values.firstOrNull { it.isMtkPreloader() }
+        if (device == null) {
+            log("Tidak ada device MTK dalam mode preloader yang terdeteksi.")
+            log("Colokkan HP yang bootloop/soft-brick lewat OTG — biasanya device akan muncul sebentar begitu dinyalakan/di-reboot.")
+            return
+        }
+        if (usbManager.hasPermission(device)) {
+            runForceFastbootOnDevice(device)
+        } else {
+            pendingAction = "force_fastboot"
+            val pi = PendingIntent.getBroadcast(
+                this, 0, Intent(ACTION_USB_PERMISSION),
+                PendingIntent.FLAG_IMMUTABLE
+            )
+            usbManager.requestPermission(device, pi)
+        }
+    }
+
+    private fun runForceFastbootOnDevice(device: UsbDevice) {
+        btnForceFastboot.isEnabled = false
+        CoroutineScope(Dispatchers.IO).launch {
+            val fastbootDevice = ForceFastboot.burstUntilFastboot(usbManager, device) { msg -> log(msg) }
+            withContext(Dispatchers.Main) {
+                btnForceFastboot.isEnabled = true
+                if (fastbootDevice != null) {
+                    log("Device berhasil masuk mode fastboot. Sekarang bisa langsung dipakai Flash Sekarang / Terminal.")
+                    checkConnection()
+                } else {
+                    log("Gagal memaksa device masuk mode fastboot. Coba lepas-pasang kabel OTG dan ulangi saat HP baru dinyalakan/di-reboot.")
+                }
+            }
         }
     }
 
