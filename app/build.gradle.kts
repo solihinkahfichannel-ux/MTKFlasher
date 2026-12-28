@@ -38,3 +38,12 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.4.3")
     implementation("com.github.mik3y:usb-serial-for-android:3.7.0")
 }
+
+configurations.all {
+    resolutionStrategy {
+        force("org.jetbrains.kotlin:kotlin-stdlib:1.4.32")
+        force("org.jetbrains.kotlin:kotlin-stdlib-common:1.4.32")
+        force("org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.4.32")
+        force("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.4.32")
+    }
+}
