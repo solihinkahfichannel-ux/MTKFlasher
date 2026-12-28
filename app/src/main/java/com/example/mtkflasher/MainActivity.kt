@@ -15,7 +15,6 @@ import android.widget.Button
 import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.TextView
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.documentfile.provider.DocumentFile
@@ -45,6 +44,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val ACTION_USB_PERMISSION = "com.example.mtkflasher.USB_PERMISSION"
+        private const val REQUEST_CODE_PICK_FOLDER = 1001
     }
 
     private var pendingDevice: UsbDevice? = null
@@ -65,10 +65,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private val pickFolderLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val uri = result.data?.data ?: return@registerForActivityResult
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_CODE_PICK_FOLDER) return
+        if (resultCode != android.app.Activity.RESULT_OK) return
+        val uri = data?.data ?: return
         try {
             contentResolver.takePersistableUriPermission(
                 uri,
@@ -141,7 +142,7 @@ class MainActivity : AppCompatActivity() {
         btnPickFolder.setOnClickListener {
             try {
                 val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-                pickFolderLauncher.launch(intent)
+                startActivityForResult(intent, REQUEST_CODE_PICK_FOLDER)
             } catch (e: Exception) {
                 showError("Membuka pemilih folder", e)
             }
