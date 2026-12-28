@@ -34,6 +34,13 @@
             android:text="Cek Koneksi" />
     </LinearLayout>
 
+    <Button
+        android:id="@+id/btnForceFastboot"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Force Fastboot (HP Soft Brick/Bootloop)" />
+
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
