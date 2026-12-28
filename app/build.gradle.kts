@@ -36,5 +36,5 @@ dependencies {
     implementation("androidx.documentfile:documentfile:1.0.1")
     implementation("androidx.activity:activity-ktx:1.2.4")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.4.3")
-    implementation("com.github.mik3y:usb-serial-for-android:3.11.0")
+    implementation("com.github.mik3y:usb-serial-for-android:3.7.0")
 }
