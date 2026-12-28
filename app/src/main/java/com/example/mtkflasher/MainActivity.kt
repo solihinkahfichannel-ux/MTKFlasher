@@ -495,10 +495,23 @@ class MainActivity : AppCompatActivity() {
                 return@launch
             }
 
+            val maxDownloadSize = client.getMaxDownloadSize()
+            if (maxDownloadSize != null) {
+                log("Batas max-download-size device: $maxDownloadSize bytes")
+            } else {
+                log("Tidak bisa membaca max-download-size, pakai batas aman default.")
+            }
+            val effectiveMax = maxDownloadSize ?: (128L * 1024 * 1024)
+
             for (partName in checkedNames) {
                 val imgFile = matchedImages[partName] ?: continue
                 log("=== Flashing: $partName ===")
-                val result = client.flashPartition(partName, imgFile) { progress -> log(progress) }
+                val result = if (imgFile.length() > effectiveMax) {
+                    log("$partName (${imgFile.length()} bytes) melebihi batas, dipecah jadi sparse image...")
+                    client.flashPartitionSparseSplit(partName, imgFile, effectiveMax) { progress -> log(progress) }
+                } else {
+                    client.flashPartition(partName, imgFile) { progress -> log(progress) }
+                }
                 when (result) {
                     is FastbootClient.Result.Okay -> log("OK: $partName berhasil di-flash.")
                     is FastbootClient.Result.Fail -> {
